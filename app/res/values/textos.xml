@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="descricao">Permite que o Claude leia a tela, toque e digite neste celular, somente enquanto o Agente Celular estiver LIGADO. O botão vermelho PARAR interrompe tudo.</string>
+</resources>
