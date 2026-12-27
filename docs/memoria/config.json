@@ -9,8 +9,8 @@
     "repositorio_url": "https://github.com/VikThorSkynet/controle-celular"
   },
   "comandos": {
-    "desenvolvimento": ["cd ponte && npm run dev"],
-    "testes": ["cd ponte && npm install", "./testar.sh"],
+    "desenvolvimento": ["cd ponte && CHAVE=<64 hex> npm start"],
+    "testes": ["./testar.sh"],
     "build": ["./compilar.sh"]
   },
   "memoria": {

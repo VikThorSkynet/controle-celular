@@ -9,8 +9,8 @@
 | Etapa | O que entrega | Situação |
 |---|---|---|
 | 0 | App, ponte, testes e memória persistente | Pronto |
-| 1 | Toque funcionando no celular | **Pronta para testar** |
-| 2 | Claude controlando por texto | Falta publicar a ponte |
+| 1 | Toque funcionando no celular | Aprovada em 26/12/2026 |
+| 2 | Claude controlando por texto | **Próxima:** publicar a ponte |
 | 3 | Comando por voz | Depende da 2 |
 | 4 | Voz com outro app na tela | Depende da 3 |
 | 5 | Tarefas do dia a dia e ajustes | Depende da 4 |
@@ -21,15 +21,15 @@
 1. Instale o `agente-celular.apk` (Android 11 ou mais novo).
 2. Abra o app e ative a acessibilidade. Se estiver bloqueada: Configurações > Apps > Agente Celular > ⋮ > Permitir configurações restritas.
 3. Toque em **Testar toque**. O celular vai para a tela inicial, lê, tira um print e arrasta para os lados.
-4. Volte ao app e leia o resultado.
+4. O app reabre sozinho com o resultado. Use **Copiar resultado do teste**.
 
-**Passa se:** aparecer Leitura OK, Print OK e Gesto OK.
+**Passa se:** Leitura, Print, Toque e Gesto com pausas derem OK.
 
 ## Etapa 2: Claude controlando por texto
 
 1. ~~Victor cria o repositório no GitHub.~~ Feito.
-2. ~~Claude envia o projeto.~~ Feito.
-3. Victor publica a ponte pelo botão do README, com conta gratuita no Cloudflare, e cola a chave.
+2. ~~Claude envia o projeto, já com a ponte para o Render.~~ Feito.
+3. Victor publica a ponte pelo botão do README, com conta gratuita no Render, e cola a chave.
 4. Victor cola o endereço no app, toca em **LIGAR** e adiciona o conector no Claude.
 
 | Nº | Peça em um chat novo | Passa se |

@@ -17,8 +17,9 @@ const celular = (chave = CHAVE) => {
   p.fim = new Promise((r) => p.on("close", r));
   return p;
 };
-const w = spawn("npx", ["wrangler", "dev", "--port", "8799", "--inspector-port", "9301", "--ip", "127.0.0.1", "--var", "CHAVE:" + CHAVE], { cwd: "ponte", detached: true, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } });
-const semChave = spawn("npx", ["wrangler", "dev", "--port", "8798", "--inspector-port", "9302", "--ip", "127.0.0.1", "--var", "CHAVE:cole-aqui-a-chave-mostrada-no-app"], { cwd: "ponte", detached: true, stdio: "ignore", env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" } });
+const ponte = (porta, chave) => spawn("node", ["ponte/ponte.js"], { stdio: "ignore", env: { ...process.env, PORT: porta, CHAVE: chave } });
+const w = ponte("8799", CHAVE);
+const semChave = ponte("8798", "cole-aqui-a-chave-mostrada-no-app");
 let c;
 try {
   for (let i = 0; i < 60; i++) { try { await fetch(BASE); break; } catch { await espera(500); } }
@@ -52,5 +53,5 @@ try {
   assert.match((await pedido).content[0].text, /Leia a tela antes de repetir/); ok("resposta perdida gera aviso após 45 s");
   console.log("ponta a ponta passou");
 } finally {
-  c?.kill(); for (const p of [w, semChave]) try { process.kill(-p.pid); } catch {}
+  c?.kill(); w.kill(); semChave.kill();
 }

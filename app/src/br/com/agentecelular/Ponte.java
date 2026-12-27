@@ -35,7 +35,7 @@ final class Ponte implements Runnable {
     /** Aceita o endereço da ponte com ou sem barra ou /mcp no fim. Só HTTPS. */
     static String limparEndereco(String texto) {
         String s = texto.trim().replaceAll("/+$", "").replaceAll("/mcp$", "");
-        if (!s.matches("https://[A-Za-z0-9.-]+(:\\d+)?")) throw new IllegalArgumentException("O endereço precisa ser como https://ponte-celular.seunome.workers.dev");
+        if (!s.matches("https://[A-Za-z0-9.-]+(:\\d+)?")) throw new IllegalArgumentException("O endereço precisa ser como https://ponte-celular.onrender.com");
         return s;
     }
 
@@ -55,7 +55,7 @@ final class Ponte implements Runnable {
                 JSONObject resposta;
                 try {
                     resposta = aparelho.executar(comando);
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     String m = e.getMessage();
                     resposta = new JSONObject().put("erro", m == null ? "Falha no celular: " + e.getClass().getSimpleName() : m);
                 }
@@ -66,7 +66,7 @@ final class Ponte implements Runnable {
                 break;
             } catch (Exception e) {
                 if (!ligada) break;
-                aparelho.situacao("Sem conexão com a ponte. Tentando de novo...");
+                aparelho.situacao("Sem conexão com a ponte. Se ela estava parada, leva cerca de 1 minuto para acordar. Tentando de novo...");
                 dormir(3000);
             }
         }
@@ -125,7 +125,7 @@ final class Ponte implements Runnable {
                 }
             }
             int codigo = c.getResponseCode();
-            if (codigo == 401) throw new Recusada("A ponte recusou a chave. Confira o segredo CHAVE no Cloudflare.");
+            if (codigo == 401) throw new Recusada("A ponte recusou a chave. Confira o valor de CHAVE no Render.");
             if (codigo == 410) return ""; // resposta chegou tarde demais
             if (codigo < 200 || codigo > 299) throw new IOException("A ponte respondeu " + codigo);
             if (codigo == 204) return "";

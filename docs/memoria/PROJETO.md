@@ -14,11 +14,12 @@ Repositório: https://github.com/VikThorSkynet/controle-celular, branch `main`. 
 
 ## Arquitetura e fontes importantes
 
-Claude → ponte (`ponte/src/index.js`, MCP no Cloudflare Workers) → app (`app/src`, Java puro). O celular busca os comandos na ponte; nada se conecta a ele. Visão geral: [README.md](../../README.md).
+Claude → ponte (`ponte/ponte.js`, MCP em Node; destino: Render) → app (`app/src`, Java puro). O celular busca os comandos na ponte; nada se conecta a ele. Visão geral: [README.md](../../README.md).
 
 ## Decisões e restrições duráveis
 
 - App próprio, sem copiar código da referência: [d-001](tarefas/t-prototipo/decisoes/d-001-app-proprio-e-ponte.md).
+- Ponte em Node puro no Render, no lugar do Cloudflare: [d-002](tarefas/t-prototipo/decisoes/d-002-ponte-no-render.md).
 - As travas de segurança ficam no app, não na ponte nem na skill.
 - A chave de conexão e a assinatura do APK nunca entram no Git.
 
@@ -28,6 +29,6 @@ Comandos em [config.json](config.json). Os testes automáticos não cobrem o And
 
 ## Limitações conhecidas e perguntas abertas
 
-- A confirmar: modelo e versão do Android do Victor.
+- Aparelho de teste: Samsung SM-M356B (Galaxy M35), Android 16.
 - A confirmar: se o modo de voz do Claude continua ativo com outro app na tela.
 - A lista de apps protegidos (`Protecao.java`) não cobre todos os bancos, nem banco aberto no navegador.

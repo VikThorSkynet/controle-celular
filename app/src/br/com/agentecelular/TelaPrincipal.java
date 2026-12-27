@@ -8,12 +8,12 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.TypedArray;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -48,7 +48,6 @@ public final class TelaPrincipal extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); // a chave não aparece em prints
         dados = getSharedPreferences("dados", MODE_PRIVATE);
         if (!dados.contains("chave")) novaChave();
 
@@ -70,6 +69,13 @@ public final class TelaPrincipal extends Activity {
                 testar();
             }
         });
+        botao(l, "Copiar resultado do teste", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Resultado", estado.getText()));
+                aviso("Resultado copiado. Cole no chat.");
+            }
+        });
         botao(l, "3. Copiar chave", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -82,7 +88,7 @@ public final class TelaPrincipal extends Activity {
         endereco = new EditText(this);
         endereco.setSingleLine(true);
         endereco.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        endereco.setHint("https://ponte-celular.seunome.workers.dev");
+        endereco.setHint("https://ponte-celular.onrender.com");
         endereco.setText(dados.getString("endereco", ""));
         l.addView(endereco);
         ligar = botao(l, "5. LIGAR", new View.OnClickListener() {
@@ -137,8 +143,7 @@ public final class TelaPrincipal extends Activity {
     private void testar() {
         final Controle c = Controle.ativo;
         if (c == null) return;
-        resultadoTeste = "em andamento...";
-        aviso("Vou para a tela inicial e arrastar para os lados. Depois volte aqui.");
+        resultadoTeste = "em andamento. Não toque na tela por uns 10 segundos.";
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -150,7 +155,7 @@ public final class TelaPrincipal extends Activity {
     private void confirmarTroca() {
         new AlertDialog.Builder(this)
                 .setTitle("Trocar a chave?")
-                .setMessage("Você precisará colocar a chave nova no Cloudflare e no conector do Claude.")
+                .setMessage("Você precisará colocar a chave nova no Render e no conector do Claude.")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Trocar", new DialogInterface.OnClickListener() {
                     @Override
@@ -174,6 +179,7 @@ public final class TelaPrincipal extends Activity {
         TextView v = new TextView(this);
         v.setText(t);
         v.setTextSize(16);
+        v.setTextColor(corDoTexto());
         v.setPadding(0, 24, 0, 24);
         l.addView(v);
         return v;
@@ -184,8 +190,17 @@ public final class TelaPrincipal extends Activity {
         b.setText(t);
         b.setAllCaps(false);
         b.setOnClickListener(acao);
-        l.addView(b);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(10 * getResources().getDisplayMetrics().density);
+        l.addView(b, lp);
         return b;
+    }
+
+    private int corDoTexto() {
+        TypedArray t = obtainStyledAttributes(new int[] {android.R.attr.textColorPrimary});
+        int cor = t.getColor(0, 0xFF808080);
+        t.recycle();
+        return cor;
     }
 
     private void aviso(String t) {

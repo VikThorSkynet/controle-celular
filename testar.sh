@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testes no computador (sem celular). Precisa de: openjdk-21, node 22, libandroid-json-java e "npm install" na pasta ponte.
+# Testes no computador (sem celular). Precisa de: openjdk-21, node 20+ e libandroid-json-java.
 set -euo pipefail
 cd "$(dirname "$0")"
 JSON=/usr/share/java/com.android.json.jar

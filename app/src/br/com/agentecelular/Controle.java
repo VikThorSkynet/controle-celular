@@ -14,9 +14,11 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.HardwareBuffer;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -203,7 +205,10 @@ public final class Controle extends AccessibilityService implements Ponte.Aparel
         List<AccessibilityWindowInfo> janelas = janelasDeCimaParaBaixo();
         for (AccessibilityWindowInfo j : janelas) {
             String p = pacote(j);
-            if (j.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && Protecao.protegido(p == null ? ultimoPacote : p))
+            if (p == null) p = ultimoPacote;
+            // Um aviso (toast) deste app também conta como janela dele: só vale a janela em uso.
+            boolean restoDoProprio = Protecao.PROPRIO.equals(p) && !j.isActive();
+            if (j.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && Protecao.protegido(p) && !restoDoProprio)
                 throw new IllegalStateException("Há um app protegido na tela (banco, senhas ou o próprio Agente). Não posso ver nem tocar. Use tecla inicio ou abrir_app.");
         }
         AccessibilityNodeInfo raizAtiva = getRootInActiveWindow();
@@ -277,7 +282,7 @@ public final class Controle extends AccessibilityService implements Ponte.Aparel
                     ByteArrayOutputStream jpg = new ByteArrayOutputStream();
                     menor.compress(Bitmap.CompressFormat.JPEG, 70, jpg);
                     imagem[0] = Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP);
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     erro[0] = "Falha ao converter o print: " + e;
                 } finally {
                     buffer.close();
@@ -333,28 +338,40 @@ public final class Controle extends AccessibilityService implements Ponte.Aparel
         return "Gesto feito.";
     }
 
-    /** Encadeia os trechos sem soltar o dedo. Entre um e outro, confere se o usuário apertou PARAR. */
     private void moverDedo(float[][] pontos) throws Exception {
-        List<Gesto.Trecho> trechos = Gesto.dividir(pontos);
+        Gesto.dividir(pontos); // recusa pedidos inválidos antes de encostar na tela
         for (float[] p : pontos) conferirPonto(p[0], p[1]);
-        GestureDescription.StrokeDescription traco = null;
-        for (int i = 0; i < trechos.size(); i++) {
-            Gesto.Trecho t = trechos.get(i);
-            boolean continua = i < trechos.size() - 1;
-            Path caminho = new Path();
-            caminho.moveTo(t.x1, t.y1);
-            if (t.x1 != t.x2 || t.y1 != t.y2) caminho.lineTo(t.x2, t.y2);
-            traco = traco == null
-                    ? new GestureDescription.StrokeDescription(caminho, 0, t.ms, continua)
-                    : traco.continueStroke(caminho, 0, t.ms, continua);
-            enviar(traco);
-            if (continua && !permitido) {
-                Path fim = new Path();
-                fim.moveTo(t.x2, t.y2);
-                enviar(traco.continueStroke(fim, 0, 1, false)); // solta o dedo
-                conferirPermissao();
+        boolean completo = Gesto.fazer(pontos, new Gesto.Dedo() {
+            private GestureDescription.StrokeDescription anterior;
+
+            @Override
+            public void traco(float x1, float y1, float x2, float y2, long ms, boolean continua) throws Exception {
+                Path caminho = new Path();
+                caminho.moveTo(x1, y1);
+                if (x1 != x2 || y1 != y2) caminho.lineTo(x2, y2);
+                GestureDescription.StrokeDescription novo = anterior == null
+                        ? new GestureDescription.StrokeDescription(caminho, 0, ms, continua)
+                        : anterior.continueStroke(caminho, 0, ms, continua);
+                enviar(novo);
+                anterior = continua ? novo : null;
             }
-        }
+
+            @Override
+            public void esperarAte(long hora) throws Exception {
+                for (long falta; permitido && (falta = hora - agora()) > 0; ) Thread.sleep(Math.min(falta, 50));
+            }
+
+            @Override
+            public long agora() {
+                return SystemClock.uptimeMillis();
+            }
+
+            @Override
+            public boolean parou() {
+                return !permitido;
+            }
+        });
+        if (!completo) conferirPermissao();
     }
 
     private void enviar(GestureDescription.StrokeDescription traco) throws Exception {
@@ -373,8 +390,11 @@ public final class Controle extends AccessibilityService implements Ponte.Aparel
             }
         }, principal);
         if (!aceito) throw new IllegalStateException("O Android recusou o toque.");
-        if (!fim.await(traco.getDuration() + 5000, TimeUnit.MILLISECONDS) || !ok[0])
+        if (!fim.await(traco.getDuration() + 5000, TimeUnit.MILLISECONDS) || !ok[0]) {
+            Thread.sleep(300); // se foi o botão PARAR, dá tempo de ele registrar
+            conferirPermissao();
             throw new IllegalStateException("O toque foi interrompido, talvez porque o usuário tocou na tela ao mesmo tempo.");
+        }
     }
 
     private void conferirPonto(float x, float y) {
@@ -443,26 +463,61 @@ public final class Controle extends AccessibilityService implements Ponte.Aparel
 
     // ---------- teste sem internet ----------
 
-    /** Vai para a tela inicial, lê, tira print e arrasta para os lados. Devolve um resumo. */
+    /** Testa cada parte separadamente na tela inicial e volta para o app com o resultado. */
     String testar() {
         boolean antes = permitido;
         permitido = true;
         StringBuilder s = new StringBuilder();
+        s.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
         try {
             tecla("inicio");
-            Thread.sleep(1200);
-            String tela = lerTela(false).getString("texto");
-            s.append("Leitura: OK, ").append(tela.split("\n").length - 3).append(" itens\n");
-            s.append("Print: OK, ").append(tirarPrint(mapa()).length() * 3 / 4 / 1024).append(" KB\n");
-            Mapa m = mapa();
-            float y = m.alturaReal * 0.5f, a = m.larguraReal * 0.7f, b = m.larguraReal * 0.3f;
-            moverDedo(new float[][] {{a, y, 0}, {b, y, 500}, {b, y, 1000}, {a, y, 1500}});
-            s.append("Gesto: OK");
-        } catch (Exception e) {
-            s.append("FALHOU: ").append(e.getMessage() == null ? e.toString() : e.getMessage());
-        } finally {
-            permitido = antes && ponte != null;
+            for (int i = 0; i < 20 && naFrente(Protecao.PROPRIO); i++) Thread.sleep(200);
+            Thread.sleep(800);
+            AccessibilityNodeInfo raiz = getRootInActiveWindow();
+            s.append("Tela inicial: ").append(raiz == null ? "não identificada" : raiz.getPackageName()).append('\n');
+        } catch (Throwable e) {
+            s.append("Início: FALHOU, ").append(e).append('\n');
         }
+        try {
+            s.append("Leitura: OK, ").append(lerTela(false).getString("texto").split("\n").length - 3).append(" itens\n");
+        } catch (Throwable e) {
+            s.append("Leitura: FALHOU, ").append(e).append('\n');
+        }
+        try {
+            s.append("Print: OK, ").append(tirarPrint(mapa()).length() * 3 / 4 / 1024).append(" KB\n");
+        } catch (Throwable e) {
+            s.append("Print: FALHOU, ").append(e).append('\n');
+        }
+        try {
+            Mapa m = mapa();
+            float x = m.larguraReal / 2, y = m.alturaReal / 2;
+            moverDedo(new float[][] {{x, y, 0}, {x, y, 80}});
+            s.append("Toque: OK\n");
+        } catch (Throwable e) {
+            s.append("Toque: FALHOU, ").append(e).append('\n');
+        }
+        try {
+            voltarAoInicio();
+            Mapa m = mapa();
+            float y = m.alturaReal / 2, a = m.larguraReal * 7 / 10, b = m.larguraReal * 3 / 10;
+            long inicio = SystemClock.uptimeMillis();
+            moverDedo(new float[][] {{a, y, 0}, {a, y, 300}, {b, y, 800}, {b, y, 1800}, {a, y, 2300}, {a, y, 2800}});
+            s.append("Gesto com pausas: OK, ").append(SystemClock.uptimeMillis() - inicio).append(" ms (pedido: 2800)");
+        } catch (Throwable e) {
+            s.append("Gesto com pausas: FALHOU, ").append(e);
+        }
+        permitido = antes && ponte != null;
+        startActivity(new Intent(this, TelaPrincipal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         return s.toString();
+    }
+
+    private void voltarAoInicio() throws InterruptedException {
+        tecla("inicio");
+        Thread.sleep(1000);
+    }
+
+    private boolean naFrente(String pacote) {
+        AccessibilityNodeInfo raiz = getRootInActiveWindow();
+        return raiz != null && pacote.contentEquals(raiz.getPackageName());
     }
 }

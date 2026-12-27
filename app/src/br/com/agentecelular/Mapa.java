@@ -15,12 +15,12 @@ final class Mapa {
 
     float realX(double x) {
         if (!(x >= 0 && x < largura)) throw new IllegalArgumentException("X fora da tela. A largura é " + largura + ".");
-        return (float) (x * larguraReal / largura);
+        return Math.min(larguraReal - 1, Math.round(x * larguraReal / largura));
     }
 
     float realY(double y) {
         if (!(y >= 0 && y < altura)) throw new IllegalArgumentException("Y fora da tela. A altura é " + altura + ".");
-        return (float) (y * alturaReal / altura);
+        return Math.min(alturaReal - 1, Math.round(y * alturaReal / altura));
     }
 
     int mapaX(int x) {

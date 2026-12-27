@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ponte-celular
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: ponte
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: CHAVE
+        sync: false

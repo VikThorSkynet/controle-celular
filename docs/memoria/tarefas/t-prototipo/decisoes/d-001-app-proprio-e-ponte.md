@@ -1,7 +1,7 @@
 # App próprio com uma ponte na internet
 
 - ID, tarefa e data com fuso: d-001, t-prototipo, 2026-12-26T18:03:00-03:00.
-- Situação: app próprio, confirmada; ponte no Cloudflare, proposta do agente.
+- Situação: app próprio, confirmada; ponte no Cloudflare, substituída por [d-002](d-002-ponte-no-render.md).
 - Origem: pedido do usuário (app próprio e o mais simples possível) e evidência técnica (ponte).
 
 ## Contexto
